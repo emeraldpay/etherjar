@@ -11,10 +11,10 @@ repositories {
 }
 
 dependencies {
-    implementation 'io.emeraldpay.etherjar:etherjar-domain:0.13.0'
-    implementation 'io.emeraldpay.etherjar:etherjar-rpc-api:0.13.0'
-    implementation 'io.emeraldpay.etherjar:etherjar-rpc-http:0.13.0'
-    implementation 'io.emeraldpay.etherjar:etherjar-rlp:0.13.0'
+    implementation 'io.emeraldpay.etherjar:etherjar-domain:0.14.0'
+    implementation 'io.emeraldpay.etherjar:etherjar-rpc-api:0.14.0'
+    implementation 'io.emeraldpay.etherjar:etherjar-rpc-http:0.14.0'
+    implementation 'io.emeraldpay.etherjar:etherjar-rlp:0.14.0'
 }
 
 tasks.withType(JavaCompile).configureEach {
