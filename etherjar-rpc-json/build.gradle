@@ -1,6 +1,7 @@
 plugins {
     id 'org.jetbrains.kotlin.jvm'
 }/*
+ * Copyright (c) 2025 EmeraldPay Ltd, All Rights Reserved.
  * Copyright (c) 2021 EmeraldPay Inc, All Rights Reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -26,7 +27,4 @@ dependencies {
 }
 repositories {
     mavenCentral()
-}
-kotlin {
-    jvmToolchain(17)
 }

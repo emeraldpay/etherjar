@@ -2,21 +2,9 @@ plugins {
     id 'org.jetbrains.kotlin.jvm'
 }
 
-compileKotlin {
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-}
-
-compileTestKotlin {
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-}
-
 repositories {
     maven {
-        url  "https://maven.emrld.io"
+        url = "https://maven.emrld.io"
     }
 }
 
@@ -29,7 +17,7 @@ dependencies {
     api ("io.emeraldpay:emerald-api-kotlin:0.13.0") {
         exclude group: "io.grpc"
     }
-    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.1.0'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib'
     implementation 'io.grpc:grpc-netty:1.53.0'
     implementation 'io.grpc:grpc-stub:1.53.0'
     implementation 'io.grpc:grpc-protobuf:1.53.0'

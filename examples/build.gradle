@@ -1,16 +1,23 @@
-apply plugin: 'java'
-apply plugin: 'maven'
+plugins {
+    id 'java'
+}
 
 repositories {
     mavenLocal()
     mavenCentral()
+    maven {
+        url = 'https://maven.emrld.io'
+    }
 }
 
 dependencies {
+    implementation 'io.emeraldpay.etherjar:etherjar-domain:0.13.0'
+    implementation 'io.emeraldpay.etherjar:etherjar-rpc-api:0.13.0'
+    implementation 'io.emeraldpay.etherjar:etherjar-rpc-http:0.13.0'
+    implementation 'io.emeraldpay.etherjar:etherjar-rlp:0.13.0'
+}
 
-    compile "io.emeraldpay.etherjar:etherjar-domain:0.13.0"
-    compile "io.emeraldpay.etherjar:etherjar-rpc-api:0.13.0"
-    compile "io.emeraldpay.etherjar:etherjar-rpc-http:0.13.0"
-    compile "io.emeraldpay.etherjar:etherjar-rlp:0.13.0"
-
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
 }

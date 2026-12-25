@@ -1,6 +1,6 @@
 repositories {
     maven {
-        url  "https://maven.emrld.io"
+        url = "https://maven.emrld.io"
     }
 }
 

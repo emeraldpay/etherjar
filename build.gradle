@@ -1,20 +1,11 @@
-buildscript {
-    repositories {
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath 'com.netflix.nebula:gradle-aggregate-javadocs-plugin:3.0.1'
-    }
-}
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
-    id "com.google.cloud.artifactregistry.gradle-plugin" version "2.2.1" apply false
+    id 'jacoco'
+    id 'com.google.cloud.artifactregistry.gradle-plugin' version '2.2.6' apply false
+    id 'org.jetbrains.kotlin.jvm' apply false
 }
-
-// gradle aggregateJavadoc
-apply plugin: 'nebula-aggregate-javadocs'
-apply plugin: 'jacoco'
 
 allprojects {
     group = 'io.emeraldpay.etherjar'
@@ -23,7 +14,7 @@ allprojects {
     repositories {
         mavenLocal()
         mavenCentral()
-        maven { url 'https://oss.jfrog.org/artifactory/repo' }
+        maven { url = 'https://oss.jfrog.org/artifactory/repo' }
     }
 }
 
@@ -38,10 +29,25 @@ subprojects {
         apply plugin: "com.google.cloud.artifactregistry.gradle-plugin"
     }
 
-    targetCompatibility = JavaVersion.VERSION_17
-    sourceCompatibility = JavaVersion.VERSION_17
+    // The library supports Java 17+, so always produce Java 17 bytecode, regardless of the JDK running the build
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 17
+    }
 
-    [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
+    plugins.withId('org.jetbrains.kotlin.jvm') {
+        kotlin {
+            // Use an older language level and stdlib than the compiler itself,
+            // to avoid forcing users of the library to upgrade to the latest Kotlin
+            coreLibrariesVersion = '2.3.21'
+            compilerOptions {
+                languageVersion = KotlinVersion.KOTLIN_2_3
+                apiVersion = KotlinVersion.KOTLIN_2_3
+                jvmTarget = JvmTarget.JVM_17
+                freeCompilerArgs.add('-Xjdk-release=17')
+            }
+        }
+    }
 
     compileJava.options.compilerArgs \
         << '-Xlint:unchecked' << '-Xlint:deprecation'
@@ -50,9 +56,11 @@ subprojects {
         api("org.jspecify:jspecify:1.0.0")
 
         testImplementation 'org.objenesis:objenesis:3.3'
-        testImplementation 'org.spockframework:spock-core:2.4-M2-groovy-4.0'
-        testImplementation 'nl.jqno.equalsverifier:equalsverifier:3.15.8'
-        testImplementation 'org.apache.groovy:groovy:4.0.20'
+        testImplementation 'org.spockframework:spock-core:2.5-groovy-4.0'
+        testImplementation 'nl.jqno.equalsverifier:equalsverifier:3.19.4'
+        testImplementation 'org.apache.groovy:groovy:4.0.34'
+        // Version is managed by the JUnit BOM that comes with Spock
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     }
 
     test {
@@ -70,34 +78,45 @@ subprojects {
     }
 
     jacoco {
-        toolVersion = "0.8.11"
+        toolVersion = "0.8.16"
     }
 
     test.finalizedBy jacocoTestReport
 
     // Show the list of failed tests and output only for them, helpful for CI
-    ext.failedTests = []
+    def failedTests = []
     tasks.withType(Test) {
         def stdout = new LinkedList<String>()
-        beforeTest { TestDescriptor td ->
-            stdout.clear()
-        }
-        onOutput { TestDescriptor td, TestOutputEvent toe ->
+        addTestOutputListener({ TestDescriptor td, TestOutputEvent toe ->
             stdout.addAll(toe.getMessage().split('(?m)$'))
             while (stdout.size() > 100) {
                 stdout.remove()
             }
-        }
-        afterTest { TestDescriptor descriptor, TestResult result ->
-            if(result.resultType == org.gradle.api.tasks.testing.TestResult.ResultType.FAILURE){
-                failedTests << "${descriptor.className} > ${descriptor.name}"
-                if (!stdout.isEmpty()) {
-                    println("-------- ${descriptor.className} > ${descriptor.name} OUTPUT ".padRight(120, "-"))
-                    stdout.each { print(it) }
-                    println("================".padRight(120, "="))
+        } as TestOutputListener)
+        addTestListener(new TestListener() {
+            @Override
+            void beforeSuite(TestDescriptor suite) {}
+
+            @Override
+            void afterSuite(TestDescriptor suite, TestResult result) {}
+
+            @Override
+            void beforeTest(TestDescriptor descriptor) {
+                stdout.clear()
+            }
+
+            @Override
+            void afterTest(TestDescriptor descriptor, TestResult result) {
+                if (result.resultType == TestResult.ResultType.FAILURE) {
+                    failedTests << "${descriptor.className} > ${descriptor.name}"
+                    if (!stdout.isEmpty()) {
+                        println("-------- ${descriptor.className} > ${descriptor.name} OUTPUT ".padRight(120, "-"))
+                        stdout.each { print(it) }
+                        println("================".padRight(120, "="))
+                    }
                 }
             }
-        }
+        })
     }
     gradle.buildFinished {
         if(!failedTests.empty){
@@ -110,6 +129,8 @@ subprojects {
     }
 
     java {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
         withJavadocJar()
         withSourcesJar()
     }
@@ -118,15 +139,10 @@ subprojects {
         options.addBooleanOption('html5', true)
     }
 
-    artifacts {
-        archives sourcesJar
-        archives javadocJar
-    }
-
     publishing {
         repositories {
             maven {
-                url "artifactregistry://us-maven.pkg.dev/emeraldpay-prod/maven"
+                url = "artifactregistry://us-maven.pkg.dev/emeraldpay-prod/maven"
             }
         }
 
@@ -134,9 +150,9 @@ subprojects {
             EtherJarPublication(MavenPublication) {
                 from components.java
 
-                groupId project.group
-                artifactId project.name
-                version project.version
+                groupId = project.group
+                artifactId = project.name
+                version = project.version
                 pom {
                     name = "EtherJar - Java Library to Build Applications on Ethereum"
                     licenses {
@@ -164,26 +180,37 @@ subprojects {
 
 }
 
-task syncJars(type: Sync) {
+tasks.register('syncJars', Sync) {
     allprojects { p ->
         from p.tasks.withType(Jar)
     }
-    into "${buildDir}/libs/"
+    into layout.buildDirectory.dir('libs')
 }
 
 jacoco {
-    toolVersion = "0.8.11"
+    toolVersion = "0.8.16"
 }
 
-task coverageReport(type: JacocoReport) {
+tasks.register('coverageReport', JacocoReport) {
     dependsOn = [subprojects.test, subprojects.jacocoTestReport]
     additionalSourceDirs.setFrom files(subprojects.sourceSets.main.allSource.srcDirs)
     sourceDirectories.setFrom files(subprojects.sourceSets.main.allSource.srcDirs)
     classDirectories.setFrom files(subprojects.sourceSets.main.output)
-    executionData.setFrom project.fileTree(dir: '.', include: '**/build/jacoco/test.exec')
+    executionData.setFrom files(subprojects.collect { it.layout.buildDirectory.file('jacoco/test.exec') })
     reports {
         xml.required = true
         csv.required = false
         html.required = true
     }
+}
+
+// Joint JavaDoc for all modules
+tasks.register('aggregateJavadoc', Javadoc) {
+    group = 'documentation'
+    description = 'Generates JavaDoc for all modules as a single site'
+
+    source subprojects.sourceSets.main.allJava
+    classpath = files(subprojects.sourceSets.main.output, subprojects.sourceSets.main.compileClasspath)
+    destinationDir = layout.buildDirectory.dir('docs/javadoc').get().asFile
+    options.encoding = 'UTF-8'
 }
