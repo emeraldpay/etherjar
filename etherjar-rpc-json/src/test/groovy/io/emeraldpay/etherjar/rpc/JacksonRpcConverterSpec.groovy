@@ -1,4 +1,5 @@
 /*
+ * Copyright (c) 2025 EmeraldPay Ltd, All Rights Reserved.
  * Copyright (c) 2020 EmeraldPay Inc, All Rights Reserved.
  * Copyright (c) 2016-2017 Infinitape Inc, All Rights Reserved.
  *
@@ -47,7 +48,7 @@ class JacksonRpcConverterSpec extends Specification {
         act.size() == 1
         act[0].result instanceof TransactionJson
         act[0].result.with { TransactionJson tx ->
-            tx.hash.toHex() == "0x1a2169d29474fe7bbddb7e601d8a7af8f7ece67e4628050d904a46218fdef3e8"
+            tx.hash.toHex() == "0x8d8367acc4c8f17fa6b9e8a856833b3406b200f96a5fa98018128411b1f0c6d1"
         }
 
     }
